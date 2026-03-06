@@ -1,240 +1,216 @@
-# Hostinger Deployment Guide for Atomic CRM
+# Hostinger Deployment Guide for Elite CRM
 
-This guide explains how to deploy Atomic CRM in demo mode to Hostinger hosting.
+This guide explains how to deploy Elite CRM to Hostinger shared hosting.
 
 ## Overview
 
-When deployed in demo mode, Atomic CRM:
-- Uses FakeRest data provider (no backend/database required)
-- Runs entirely in the browser
-- Auto-generates realistic demo data
-- Resets all data on page reload
-- Works with any static hosting provider
+Elite CRM can be deployed to Hostinger as a static site using the **demo mode** (FakeRest data provider). This mode requires no backend server - all data is stored in-memory and resets on page reload, making it perfect for demonstrations and testing.
 
-## Quick Start
+## Prerequisites
 
-### Option 1: Using Make commands
+- A Hostinger shared hosting account
+- Node.js 22+ installed locally (for building)
+- FTP access or File Manager access in Hostinger hPanel
 
-```bash
-# Build for Hostinger (includes .htaccess)
-make hostinger-build
+## Build Process
 
-# Show deployment instructions
-make hostinger-instructions
-
-# Full deployment (requires FTP credentials)
-make hostinger-deploy
-```
-
-### Option 2: Using npm scripts
+### 1. Install Dependencies
 
 ```bash
-# Build for Hostinger
-npm run build:demo
-
-# Show deployment instructions
-npm run hostinger:instructions
-
-# Deploy (requires environment variables)
-HOSTINGER_HOST=ftp.yourdomain.com \
-HOSTINGER_USERNAME=youruser \
-HOSTINGER_PASSWORD=yourpass \
-npm run hostinger:deploy
+npm install
 ```
 
-## Manual Deployment Steps
-
-### 1. Build the Application
+### 2. Build for Production (Demo Mode)
 
 ```bash
 npm run build:demo
 ```
 
-This creates a `dist/` folder with all necessary files.
-
-### 2. Verify the Build
-
-Check that the `dist/` folder contains:
-- `index.html` - Main entry point
-- `assets/` - CSS and JS files
-- `appIcon/` - Application icons
-- `favicon.ico` - Favicon
+This command creates a `dist/` folder containing:
+- `index.html` - Main application entry point
+- All JavaScript bundles (with hashed filenames)
+- CSS files
+- Static assets (images, fonts, icons)
 - `manifest.json` - PWA manifest
-- `.htaccess` - Apache configuration for SPA routing
+- `auth-callback.html` - Authentication callback page
 
-### 3. Upload to Hostinger
+The demo build uses the FakeRest data provider, which:
+- Requires no Supabase backend
+- Generates sample data automatically
+- Resets all data on page reload
+- Works entirely client-side
 
-#### Using FileZilla or Cyberduck:
+## Deployment Steps
 
-1. Open your FTP client
-2. Connect to your Hostinger FTP server:
-   - Host: `ftp.yourdomain.com` (or your server's IP)
-   - Username: Your Hostinger username
-   - Password: Your Hostinger password
-   - Port: 21 (FTP) or 22 (SFTP)
-3. Navigate to `/public_html` (or your document root)
-4. Upload all files from the `dist/` folder
+### Option 1: Using Hostinger File Manager
 
-#### Using command line (lftp):
+1. Log in to your Hostinger hPanel
+2. Navigate to **Websites** → **Your Domain** → **File Manager**
+3. Go to the `public_html` folder (or your desired subdirectory)
+4. Delete existing files (optional, for clean deployment)
+5. Upload all files from the `dist/` folder:
+   - Click **Upload** → **Select Files**
+   - Select all files from your local `dist/` folder
+   - Wait for upload to complete
+6. Upload the `.htaccess` file (ensure it's not hidden)
+7. Test your deployment by visiting your domain
 
-```bash
-lftp -u USERNAME,PASSWORD ftp.yourdomain.com <<EOF
-set ssl:verify-certificate no
-mirror -R dist /public_html
-bye
-EOF
-```
+### Option 2: Using FTP
 
-## Configuration Details
+1. Connect to your Hostinger server via FTP using credentials from hPanel:
+   - Host: Your domain or server IP
+   - Username: Your FTP username
+   - Password: Your FTP password
+   - Port: 21 (or 22 for SFTP)
+
+2. Navigate to `public_html` or your target directory
+
+3. Upload all files from the `dist/` folder:
+   ```bash
+   # Example using lftp
+   lftp -u username,password yourdomain.com
+   cd public_html
+   mput -O . dist/*
+   ```
+
+4. Ensure `.htaccess` is uploaded (it may be hidden by default)
+
+## Important Configuration
 
 ### .htaccess File
 
-The `.htaccess` file is crucial for proper SPA routing. It ensures that:
+The `.htaccess` file in `public/` is automatically copied to `dist/` during build. It configures Apache for Single Page Application (SPA) routing:
 
-1. **All routes serve index.html** - Required for client-side routing
-2. **Static assets are served directly** - CSS, JS, images load correctly
-3. **Gzip compression is enabled** - Better performance
-4. **Caching headers are set** - Faster subsequent loads
-5. **Security headers are added** - X-Frame-Options, X-XSS-Protection, etc.
-
-### Demo Mode Configuration
-
-The demo mode is automatically configured via `vite.demo.config.ts`:
-
-- `VITE_IS_DEMO=true` - Enables demo mode
-- `VITE_SUPABASE_URL` - Set to a dummy URL (not used in demo)
-- `VITE_SB_PUBLISHABLE_KEY` - Set to a dummy key (not used in demo)
-
-### Data Provider
-
-In demo mode, the application uses:
-- `ra-data-fakerest` - In-memory REST API simulation
-- Auto-generated data from `src/components/atomic-crm/providers/fakerest/dataProvider.ts`
-
-## Environment Variables for Deployment
-
-For automated deployment, set these environment variables:
-
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `HOSTINGER_HOST` | FTP/SFTP server hostname | Yes |
-| `HOSTINGER_USERNAME` | FTP username | Yes |
-| `HOSTINGER_PASSWORD` | FTP password | Yes |
-| `HOSTINGER_REMOTE_PATH` | Remote path (default: `/public_html`) | No |
-
-### Setting Environment Variables
-
-**Linux/macOS:**
-```bash
-export HOSTINGER_HOST=ftp.yourdomain.com
-export HOSTINGER_USERNAME=youruser
-export HOSTINGER_PASSWORD=yourpass
-make hostinger-deploy
+```apache
+RewriteEngine On
+RewriteBase /
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.html [L]
 ```
 
-**Windows (PowerShell):**
-```powershell
-$env:HOSTINGER_HOST="ftp.yourdomain.com"
-$env:HOSTINGER_USERNAME="youruser"
-$env:HOSTINGER_PASSWORD="yourpass"
-npm run hostinger:deploy
+**Verify it's present:** If routing doesn't work (404 errors on page refresh), check that `.htaccess` exists on the server.
+
+### Base Path Configuration
+
+Both `vite.config.ts` and `vite.demo.config.ts` are already configured with:
+
+```typescript
+base: './'
 ```
 
-**Windows (CMD):**
-```cmd
-set HOSTINGER_HOST=ftp.yourdomain.com
-set HOSTINGER_USERNAME=youruser
-set HOSTINGER_PASSWORD=yourpass
-npm run hostinger:deploy
-```
+This ensures all assets use relative paths, which is essential for Hostinger shared hosting where the app might be in a subdirectory.
+
+## Subdirectory Deployment
+
+If deploying to a subdirectory (e.g., `yourdomain.com/crm/`):
+
+1. Update `vite.demo.config.ts`:
+   ```typescript
+   base: '/crm/'
+   ```
+
+2. Update `public/.htaccess`:
+   ```apache
+   RewriteBase /crm/
+   ```
+
+3. Rebuild and upload to the `public_html/crm/` directory
+
+## Post-Deployment Verification
+
+1. **Homepage loads**: Visit your domain and verify the Elite CRM login page appears
+2. **Login works**: Sign in with demo credentials (any email/password works in demo mode)
+3. **Navigation works**: Click between Contacts, Companies, Deals, Tasks
+4. **Page refresh works**: Refresh the browser on any route - should not show 404
+5. **Assets load**: Check that logos and icons display correctly
+6. **Mobile responsive**: Test on mobile device or browser dev tools
 
 ## Troubleshooting
 
 ### 404 Errors on Page Refresh
 
-**Problem:** Refreshing a page like `/contacts` returns a 404 error.
+**Cause**: Apache not routing to index.html
 
-**Solution:** Ensure the `.htaccess` file is uploaded to the root of your hosting. The file contains Apache rewrite rules that redirect all requests to `index.html`.
-
-### Assets Not Loading (CSS/JS)
-
-**Problem:** The page loads but appears unstyled or broken.
-
-**Solution:** 
-1. Check browser console for 404 errors on assets
-2. Verify that all files in `dist/assets/` were uploaded
-3. Ensure the `.htaccess` file is present
-
-### Demo Data Not Persisting
-
-**Problem:** Data disappears on page refresh.
-
-**Explanation:** This is expected behavior in demo mode. The FakeRest data provider stores everything in memory and resets on each page load.
-
-### FTP Connection Issues
-
-**Problem:** Cannot connect to Hostinger FTP.
-
-**Solution:**
-1. Use the hostname from your Hostinger control panel (often includes server name)
-2. Try SFTP (port 22) instead of FTP (port 21)
-3. Check if your IP is allowed in Hostinger's FTP settings
-4. Verify credentials in Hostinger hPanel
-
-## Production Deployment
-
-For a production deployment with real data persistence:
-
-1. **Set up Supabase:**
-   - Create a Supabase project
-   - Run migrations: `npx supabase db push`
-   - Deploy Edge Functions: `npx supabase functions deploy`
-
-2. **Configure Environment Variables:**
-   ```bash
-   VITE_SUPABASE_URL=https://your-project.supabase.co
-   VITE_SB_PUBLISHABLE_KEY=your-anon-key
-   VITE_IS_DEMO=false
+**Solution**:
+1. Verify `.htaccess` file exists on server
+2. Check Apache `mod_rewrite` is enabled (contact Hostinger support if unsure)
+3. Try adding this to `.htaccess`:
+   ```apache
+   Options +FollowSymLinks
+   RewriteEngine On
    ```
 
-3. **Build for Production:**
-   ```bash
-   npm run build
+### Assets Not Loading (404)
+
+**Cause**: Incorrect base path
+
+**Solution**:
+1. Check browser DevTools Network tab for failed requests
+2. Verify `base: './'` in Vite config for root deployment
+3. For subdirectory, use `base: '/subdirectory/'`
+
+### White Screen After Login
+
+**Cause**: JavaScript errors or build issues
+
+**Solution**:
+1. Check browser console for errors
+2. Verify `npm run build:demo` completed without errors
+3. Try clearing browser cache and cookies
+
+### CORS Errors
+
+**Cause**: FakeRest shouldn't cause CORS issues, but if using Supabase:
+
+**Solution**: Ensure Supabase project allows your domain in **Authentication** → **URL Configuration**
+
+## Switching to Production (Supabase Backend)
+
+To use real data with Supabase instead of demo mode:
+
+1. Set up Supabase project (see main README.md)
+2. Configure environment variables in `.env`:
    ```
-
-4. **Deploy:**
-   ```bash
-   # Copy dist contents to Hostinger via FTP
+   VITE_SUPABASE_URL=your-project-url
+   VITE_SUPABASE_ANON_KEY=your-anon-key
    ```
+3. Build with: `npm run build` (not `build:demo`)
+4. Deploy to a hosting service that supports serverless functions or keep backend separate
 
-## Security Considerations
-
-### Demo Mode
-- No authentication required (auto-login)
-- All data is public and temporary
-- Suitable for demos and testing only
-
-### Production Mode
-- Requires Supabase backend
-- Supports authentication (email, OAuth)
-- Data persists in PostgreSQL database
-- Row Level Security (RLS) policies enforced
+**Note**: Hostinger shared hosting cannot run the Supabase backend locally. Use Supabase Cloud for production data.
 
 ## Performance Optimization
 
-The `.htaccess` file includes:
+The build output is already optimized:
+- JavaScript is minified and split into chunks
+- CSS is extracted and minified
+- Assets have hashed filenames for caching
+- Gzip compression enabled via `.htaccess`
 
-1. **Gzip Compression** - Reduces transfer size
-2. **Browser Caching** - Static assets cached for 1 year
-3. **Security Headers** - XSS and clickjacking protection
+For further optimization, consider:
+- Enabling Cloudflare (available in Hostinger)
+- Using a CDN for static assets
+- Lazy loading routes (already implemented)
+
+## Maintenance
+
+### Updating the Deployment
+
+1. Make code changes locally
+2. Test with `npm run dev:demo`
+3. Rebuild with `npm run build:demo`
+4. Re-upload all files from `dist/` folder
+
+### Demo Data
+
+The demo data is generated fresh on each page load. To customize:
+
+1. Edit data generators in `src/components/atomic-crm/providers/fakerest/dataGenerator/`
+2. Rebuild and redeploy
 
 ## Support
 
-For issues specific to:
-- **Hostinger hosting:** Contact Hostinger support
-- **Atomic CRM:** Check the GitHub repository
-- **Build process:** Review Vite documentation
-
-## License
-
-This deployment configuration follows the same license as Atomic CRM.
+- Elite CRM Documentation: See `doc/` directory
+- Hostinger Support: https://www.hostinger.com/support
+- GitHub Issues: https://github.com/marmelab/elite-crm/issues

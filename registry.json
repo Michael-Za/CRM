@@ -1,12 +1,12 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
-  "name": "atomic-crm",
-  "homepage": "https://marmelab.com/atomic-crm/",
+  "name": "elite-crm",
+  "homepage": "https://marmelab.com/elite-crm/",
   "items": [
     {
-      "name": "atomic-crm",
+      "name": "elite-crm",
       "type": "registry:block",
-      "title": "Atomic CRM",
+      "title": "Elite CRM",
       "description": "A fully fledged CRM application built with Shadcn Admin Kit",
       "registryDependencies": [
         "item",

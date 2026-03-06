@@ -29,10 +29,10 @@ export const Welcome = () => (
         </a>
         , Elite CRM is fully open-source. You can find the code at{" "}
         <a
-          href="https://github.com/marmelab/atomic-crm"
+          href="https://github.com/marmelab/elite-crm"
           className="underline hover:no-underline"
         >
-          marmelab/elitecrm
+          marmelab/elite-crm
         </a>
         .
       </p>

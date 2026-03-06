@@ -1,6 +1,6 @@
 # Contributing
 
-So you want to contribute to atomic-crm? Awesome! Thank you in advance for your contribution. Here are a few guidelines that will help you along the way.
+So you want to contribute to elite-crm? Awesome! Thank you in advance for your contribution. Here are a few guidelines that will help you along the way.
 
 
 ## Opening an Issue
@@ -10,7 +10,7 @@ If you think you have found a bug, or have a new feature idea, please start by m
 Next, create a new issue that briefly explains the problem, and provides a bit of background as to the circumstances that triggered it, and steps to reproduce it.
 
 For code issues please include:
-* atomic-crm version (package.json)
+* elite-crm version (package.json)
 * React version
 * Browser version
 
@@ -27,7 +27,7 @@ And please don't just '+1' an issue. It spams the maintainers and doesn't help m
 
 ## Submitting a Pull Request
 
-atomic-crm is a community project, so pull requests are always welcome, but before working on a large change, it is best to open an issue first to discuss it with the maintainers. In that case, prefix it with "[RFC]" (Request for Comments)
+elite-crm is a community project, so pull requests are always welcome, but before working on a large change, it is best to open an issue first to discuss it with the maintainers. In that case, prefix it with "[RFC]" (Request for Comments)
 
 When in doubt, keep your pull requests small. To give a PR the best chance of getting accepted, don't bundle more than one feature or bug fix per pull request. It's always best to create two smaller PRs than one big one.
 
@@ -37,7 +37,7 @@ When adding new features or modifying existing, please attempt to include tests 
 
 ### Coding style
 
-You must follow the coding style of the existing files. atomic-crm uses eslint and [prettier](https://github.com/prettier/prettier). You can reformat all the project files automatically by calling
+You must follow the coding style of the existing files. elite-crm uses eslint and [prettier](https://github.com/prettier/prettier). You can reformat all the project files automatically by calling
 
 ```sh
 make lint
@@ -47,4 +47,4 @@ make lint
 
 ## License
 
-By contributing your code to the marmelab/atomic-crm GitHub repository, you agree to license your contribution under the MIT license.
+By contributing your code to the marmelab/elite-crm GitHub repository, you agree to license your contribution under the MIT license.
