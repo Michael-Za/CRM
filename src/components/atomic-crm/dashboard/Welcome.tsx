@@ -11,7 +11,7 @@ export const Welcome = () => (
           href="https://marmelab.com/atomic-crm"
           className="underline hover:no-underline"
         >
-          Atomic CRM
+          Elite CRM
         </a>{" "}
         is a template designed to help you quickly build your own CRM.
       </p>
@@ -27,12 +27,12 @@ export const Welcome = () => (
         >
           shadcn-admin-kit
         </a>
-        , Atomic CRM is fully open-source. You can find the code at{" "}
+        , Elite CRM is fully open-source. You can find the code at{" "}
         <a
           href="https://github.com/marmelab/atomic-crm"
           className="underline hover:no-underline"
         >
-          marmelab/atomic-crm
+          marmelab/elitecrm
         </a>
         .
       </p>

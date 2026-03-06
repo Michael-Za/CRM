@@ -29,7 +29,7 @@ const Header = () => {
   return (
     <>
       <nav className="grow">
-        <header className="bg-secondary">
+        <header className="bg-secondary/40 border-b border-white/20 backdrop-blur-xl backdrop-saturate-200 shadow-sm">
           <div className="px-4">
             <div className="flex justify-between items-center flex-1">
               <Link

@@ -3,7 +3,7 @@ import type { ConfigurationContextValue } from "./ConfigurationContext";
 export const defaultDarkModeLogo = "./logos/logo_atomic_crm_dark.svg";
 export const defaultLightModeLogo = "./logos/logo_atomic_crm_light.svg";
 
-export const defaultTitle = "Atomic CRM";
+export const defaultTitle = "Elite CRM";
 
 export const defaultCompanySectors = [
   { value: "communication-services", label: "Communication Services" },
