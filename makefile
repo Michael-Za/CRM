@@ -37,6 +37,16 @@ build: ## build the app
 build-demo: ## build the app in demo mode
 	npm run build:demo
 
+hostinger-build: ## build for Hostinger deployment (demo mode with .htaccess)
+	npm run build:demo
+	cp .htaccess dist/
+
+hostinger-deploy: ## deploy to Hostinger (requires HOSTINGER_* env vars)
+	npm run hostinger:deploy
+
+hostinger-instructions: ## show Hostinger deployment instructions
+	npm run hostinger:instructions
+
 prod-start: build supabase-deploy
 	open http://127.0.0.1:3000 && npx serve -l tcp://127.0.0.1:3000 dist
 

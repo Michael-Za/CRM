@@ -17,6 +17,8 @@
     "registry:build": "npx shadcn build",
     "registry:gen": "node ./scripts/generate-registry.mjs",
     "ghpages:deploy": "node ./scripts/ghpages-deploy.mjs",
+    "hostinger:deploy": "node ./scripts/hostinger-deploy.mjs",
+    "hostinger:instructions": "node ./scripts/hostinger-deploy.mjs --instructions",
     "supabase:remote:init": "node ./scripts/supabase-remote-init.mjs",
     "prepare": "husky"
   },
