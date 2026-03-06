@@ -91,14 +91,21 @@ export const LoginPage = (props: { redirectTo?: string }) => {
   return (
     <div className="min-h-screen flex">
       <div className="relative grid w-full lg:grid-cols-2">
-        <div className="relative hidden h-full flex-col bg-muted p-10 text-white dark:border-r lg:flex">
-          <div className="absolute inset-0 bg-zinc-900" />
+        <div className="relative hidden h-full flex-col bg-muted p-10 text-white dark:border-r lg:flex overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900" />
+          <div
+            className="absolute inset-0 opacity-30"
+            style={{
+              backgroundImage:
+                "radial-gradient(ellipse 80% 60% at 20% 20%, oklch(0.65 0.25 280 / 60%) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 80% 80%, oklch(0.55 0.28 220 / 50%) 0%, transparent 60%)",
+            }}
+          />
           <div className="relative z-20 flex items-center text-lg font-medium">
             <img className="h-6 mr-2" src={darkModeLogo} alt={title} />
             {title}
           </div>
         </div>
-        <div className="flex flex-col justify-center w-full p-4 lg:p-8">
+        <div className="flex flex-col justify-center w-full p-4 lg:p-8 bg-background/60 backdrop-blur-sm">
           <div className="w-full space-y-6 lg:mx-auto lg:w-[350px]">
             <div className="text-center">
               <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>

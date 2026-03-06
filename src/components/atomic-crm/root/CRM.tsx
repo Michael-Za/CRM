@@ -88,7 +88,7 @@ export type CRMProps = {
  *
  * @example
  * // Basic usage of the CRM component
- * import { CRM } from '@/components/atomic-crm/dashboard/CRM';
+ * import { CRM } from '@/components/atomic-crm/root/CRM';
  *
  * const App = () => (
  *     <CRM

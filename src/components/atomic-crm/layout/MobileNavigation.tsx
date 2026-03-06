@@ -54,7 +54,7 @@ export const MobileNavigation = () => {
   return (
     <nav
       aria-label="CRM navigation"
-      className="fixed bottom-0 left-0 right-0 z-50 bg-secondary h-14"
+      className="fixed bottom-0 left-0 right-0 z-50 bg-secondary/40 border-t border-white/20 backdrop-blur-xl backdrop-saturate-200 shadow-sm h-14"
       style={{
         // iOS bug: even though viewport is set correctly, the bottom safe area inset is not accounted for
         // So we manually add some padding to avoid the navigation being too close to the home bar
