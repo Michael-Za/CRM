@@ -143,11 +143,6 @@ export default function SideBar() {
 
   const filteredItems = filterItems(sidebarItems);
 
-  // Add Hiring link for admin/manager
-  const allItems = userIsAdmin || userRole === 'MANAGER' 
-    ? [...filteredItems, hiringLink] 
-    : filteredItems;
-
   return (
     <div className="w-[256px] h-[100dvh] flex flex-col border-r border-gray-200 bg-white">
       {/* Top Logo & Tenant */}
@@ -171,7 +166,7 @@ export default function SideBar() {
       {/* Sidebar links */}
       <div className="w-full flex-1 p-2 overflow-auto scrollbar-hide">
         <div className="space-y-1">
-          {allItems.map((item, idx) => {
+          {filteredItems.map((item, idx) => {
             if (!item) return null;
 
             const lucideIconMap = {

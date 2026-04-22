@@ -3,7 +3,7 @@ export interface SidebarLink {
   icon?: string;
   route?: string;
   children?: SidebarLink[];
-  lucideIcon?: "home" | "settings" | "shield";
+  lucideIcon?: "home" | "settings" | "shield" | "briefcase";
   prefetch?: boolean;
   adminOnly?: boolean;
   superAdminOnly?: boolean;
@@ -41,11 +41,18 @@ export const sidebarItems: SidebarLink[] = [
     route: "/meetings",
     prefetch: true
   },
-  { 
-    label: "Prospects", 
+  {
+    label: "Prospects",
     icon: "/sideBarIcons/trending-up.svg",
     route: "/prospects",
     prefetch: true
+  },
+  {
+    label: "Hiring",
+    lucideIcon: "briefcase",
+    route: "/hiring",
+    prefetch: true,
+    adminOnly: true
   },
   {
     label: "Contact",
