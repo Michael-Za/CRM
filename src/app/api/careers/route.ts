@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getConnection } from '@/lib/mysql/db';
+import { db } from '@/lib/db';
 import { notifyNewApplication } from '@/lib/mysql/mailer';
 
 // CORS headers
@@ -17,107 +17,106 @@ export async function OPTIONS() {
 // Handle POST - receive career application
 export async function POST(req: Request) {
   try {
-    const formData = await req.formData();
-    
-    // Extract text fields
-    const get = (key: string): string | null => {
-      const value = formData.get(key);
-      return value ? String(value) : null;
-    };
+    const body = await req.json();
 
-    const full_name = get('full_name');
-    const email = get('email');
+    // Extract fields (supporting multiple field name formats)
+    const fullName = body.fullName || body.full_name;
+    const email = body.email;
+    const phone = body.phone || body.whatsapp;
+    const age = body.age ? parseInt(body.age) : null;
+    const city = body.city;
+    const linkedin = body.linkedin;
+    const education = body.education;
+    const currentStatus = body.currentStatus || body.current_status;
+    const field = body.field;
+    const expertiseLevel = body.expertiseLevel || body.expertise_level;
+    const experience = body.experience || body.work_experience;
+    const englishLevel = body.englishLevel || body.english_level;
+    const skills = Array.isArray(body.skills) ? body.skills.join(',') : (body.other_skills || '');
+    const notes = body.notes || body.cover_message;
 
-    if (!full_name || !email) {
+    // File attachments
+    const voiceNoteBase64 = body.voiceNoteBase64;
+    const voiceNoteName = body.voiceNoteName;
+    const voiceNoteType = body.voiceNoteType;
+    const videoUrl = body.videoUrl || body.video_url;
+
+    if (!fullName || !email) {
       return NextResponse.json(
-        { error: 'Name and email are required' },
+        { success: false, error: 'Name and email are required' },
         { status: 400, headers: corsHeaders }
       );
     }
 
-    const conn = await getConnection();
+    // Check for duplicate email
+    const existing = await db.hiringApplication.findFirst({
+      where: { email }
+    });
 
-    try {
-      // Check for duplicate email
-      const [existing] = await conn.execute(
-        'SELECT id FROM hiring_applications WHERE email = ? LIMIT 1',
-        [email]
-      );
-
-      if (Array.isArray(existing) && existing.length > 0) {
-        return NextResponse.json(
-          { error: 'This email has already submitted an application.' },
-          { status: 409, headers: corsHeaders }
-        );
-      }
-
-      // Extract voice note
-      const voiceFile = formData.get('voice_note') as File | null;
-      let voiceBuffer: Buffer | null = null;
-      let voiceName: string | null = null;
-      let voiceType: string | null = null;
-
-      if (voiceFile && voiceFile.size > 0) {
-        voiceBuffer = Buffer.from(await voiceFile.arrayBuffer());
-        voiceName = voiceFile.name;
-        voiceType = voiceFile.type;
-      }
-
-      // Get video URL (already uploaded to Hostinger)
-      const video_url = get('video_url');
-
-      // Insert application
-      await conn.execute(
-        `INSERT INTO hiring_applications
-          (full_name, age, city, email, whatsapp, linkedin, education, current_status,
-           field, expertise_level, work_experience, english_level, other_skills,
-           cover_message, voice_note, voice_note_name, voice_note_type, video_url)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [
-          full_name,
-          get('age'),
-          get('city'),
-          email,
-          get('whatsapp'),
-          get('linkedin'),
-          get('education'),
-          get('current_status'),
-          get('field'),
-          get('expertise_level'),
-          get('work_experience'),
-          get('english_level'),
-          get('other_skills'),
-          get('cover_message'),
-          voiceBuffer,
-          voiceName,
-          voiceType,
-          video_url,
-        ]
-      );
-
-      // Send notification email (non-blocking)
-      notifyNewApplication({
-        full_name,
-        email,
-        whatsapp: get('whatsapp') || undefined,
-        city: get('city') || undefined,
-        field: get('field') || undefined,
-        expertise_level: get('expertise_level') || undefined,
-      }).catch((err) => console.error('Mail error:', err.message));
-
+    if (existing) {
       return NextResponse.json(
-        { success: true },
-        { status: 200, headers: corsHeaders }
+        { success: false, error: 'This email has already submitted an application.' },
+        { status: 409, headers: corsHeaders }
       );
-
-    } finally {
-      await conn.end();
     }
+
+    // Get Elite Partners tenant ID
+    const tenant = await db.tenant.findFirst({
+      where: { slug: 'elite-partners' }
+    });
+
+    if (!tenant) {
+      return NextResponse.json(
+        { success: false, error: 'Tenant not found. Please run database seed.' },
+        { status: 500, headers: corsHeaders }
+      );
+    }
+
+    // Create application
+    const application = await db.hiringApplication.create({
+      data: {
+        fullName,
+        email,
+        phone,
+        age,
+        city,
+        linkedin,
+        education,
+        currentStatus,
+        field,
+        expertiseLevel,
+        experience,
+        englishLevel,
+        skills,
+        notes,
+        voiceNote: voiceNoteBase64 ? Buffer.from(voiceNoteBase64, 'base64') : null,
+        voiceNoteName,
+        voiceNoteType,
+        videoUrl,
+        status: 'New',
+        tenantId: tenant.id,
+      }
+    });
+
+    // Send notification email (non-blocking)
+    notifyNewApplication({
+      full_name: fullName,
+      email,
+      whatsapp: phone || undefined,
+      city: city || undefined,
+      field: field || undefined,
+      expertise_level: expertiseLevel || undefined,
+    }).catch((err) => console.error('Mail error:', err.message));
+
+    return NextResponse.json(
+      { success: true, id: application.id },
+      { status: 200, headers: corsHeaders }
+    );
 
   } catch (err) {
     console.error('Careers API error:', err);
     return NextResponse.json(
-      { error: 'Database error. Please try again.' },
+      { success: false, error: 'Database error. Please try again.' },
       { status: 500, headers: corsHeaders }
     );
   }

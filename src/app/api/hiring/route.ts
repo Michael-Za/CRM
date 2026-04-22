@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getConnection } from '@/lib/mysql/db';
+import { db } from '@/lib/db';
 import { requireAuth } from '@/lib/mysql/session';
 
 // GET - List all applications with pagination and stats
@@ -12,44 +12,101 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const page = parseInt(searchParams.get('page') || '1');
   const limit = 25;
-  const offset = (page - 1) * limit;
-
-  const conn = await getConnection();
+  const skip = (page - 1) * limit;
+  const statusFilter = searchParams.get('status');
+  const searchQuery = searchParams.get('search');
 
   try {
-    // Get stats
-    const [statsRows] = await conn.execute(`
-      SELECT 
-        COUNT(*) as total,
-        SUM(CASE WHEN status = 'New' THEN 1 ELSE 0 END) as new_count,
-        SUM(CASE WHEN status = 'Reviewing' THEN 1 ELSE 0 END) as reviewing_count,
-        SUM(CASE WHEN status = 'Shortlisted' THEN 1 ELSE 0 END) as shortlisted_count,
-        SUM(CASE WHEN status = 'Rejected' THEN 1 ELSE 0 END) as rejected_count
-      FROM hiring_applications
-    `);
+    // Build where clause
+    const where: Record<string, unknown> = {};
 
-    // Get applications (without voice_note binary for performance)
-    const [applications] = await conn.execute(`
-      SELECT 
-        id, full_name, age, city, email, whatsapp, linkedin, education,
-        current_status, field, expertise_level, work_experience, english_level,
-        other_skills, cover_message, voice_note_name, voice_note_type, video_url,
-        status, created_at,
-        CASE WHEN voice_note IS NOT NULL THEN 1 ELSE 0 END as has_voice
-      FROM hiring_applications
-      ORDER BY created_at DESC
-      LIMIT ? OFFSET ?
-    `, [limit, offset]);
+    // Filter by tenant if not super admin
+    if (user.role !== 'SUPER_ADMIN' && user.tenantId) {
+      where.tenantId = user.tenantId;
+    }
+
+    if (statusFilter && statusFilter !== 'all') {
+      where.status = statusFilter;
+    }
+
+    if (searchQuery) {
+      where.OR = [
+        { fullName: { contains: searchQuery } },
+        { email: { contains: searchQuery } },
+        { city: { contains: searchQuery } },
+        { field: { contains: searchQuery } },
+      ];
+    }
+
+    // Get stats
+    const stats = await db.hiringApplication.groupBy({
+      by: ['status'],
+      where: { tenantId: user.tenantId || undefined },
+      _count: true,
+    });
+
+    const statsFormatted = {
+      total: await db.hiringApplication.count({ where: { tenantId: user.tenantId || undefined } }),
+      new_count: stats.find(s => s.status === 'New')?._count || 0,
+      reviewing_count: stats.find(s => s.status === 'Reviewing')?._count || 0,
+      interview_count: stats.find(s => s.status === 'Interview')?._count || 0,
+      hired_count: stats.find(s => s.status === 'Hired')?._count || 0,
+      rejected_count: stats.find(s => s.status === 'Rejected')?._count || 0,
+    };
+
+    // Get applications
+    const applications = await db.hiringApplication.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phone: true,
+        age: true,
+        city: true,
+        linkedin: true,
+        education: true,
+        currentStatus: true,
+        field: true,
+        expertiseLevel: true,
+        experience: true,
+        englishLevel: true,
+        skills: true,
+        notes: true,
+        voiceNoteName: true,
+        voiceNoteType: true,
+        videoUrl: true,
+        status: true,
+        createdAt: true,
+        reviewedBy: true,
+        reviewedAt: true,
+        // Note: voiceNote is excluded for performance
+      },
+    });
+
+    // Add has_voice flag
+    const applicationsWithVoiceFlag = await Promise.all(
+      applications.map(async (app) => {
+        const fullApp = await db.hiringApplication.findUnique({
+          where: { id: app.id },
+          select: { voiceNote: true },
+        });
+        return {
+          ...app,
+          has_voice: fullApp?.voiceNote ? 1 : 0,
+        };
+      })
+    );
 
     // Get total for pagination
-    const [countRows] = await conn.execute('SELECT COUNT(*) as total FROM hiring_applications');
-
-    const stats = Array.isArray(statsRows) && statsRows[0] ? statsRows[0] : { total: 0, new_count: 0, reviewing_count: 0, shortlisted_count: 0, rejected_count: 0 };
-    const total = Array.isArray(countRows) && countRows[0] ? (countRows[0] as { total: number }).total : 0;
+    const total = await db.hiringApplication.count({ where });
 
     return NextResponse.json({
-      stats,
-      applications,
+      stats: statsFormatted,
+      applications: applicationsWithVoiceFlag,
       pagination: {
         page,
         limit,
@@ -59,7 +116,8 @@ export async function GET(req: Request) {
       user,
     });
 
-  } finally {
-    await conn.end();
+  } catch (error) {
+    console.error('Hiring API error:', error);
+    return NextResponse.json({ error: 'Failed to fetch applications' }, { status: 500 });
   }
 }

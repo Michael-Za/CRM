@@ -4,15 +4,15 @@ import { hash } from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Seeding database...');
+  console.log('🌱 Seeding Elite Partners CRM database...');
 
   // Create a SUPER_ADMIN user (no tenant - can see everything)
-  const superAdminPassword = await hash('superadmin123', 10);
+  const superAdminPassword = await hash('super@superadmin', 10);
   const superAdmin = await prisma.user.upsert({
-    where: { email: 'superadmin@klickbee.com' },
+    where: { email: 'superadmin@admin.com' },
     update: {},
     create: {
-      email: 'superadmin@klickbee.com',
+      email: 'superadmin@admin.com',
       name: 'Super Admin',
       password: superAdminPassword,
       role: 'SUPER_ADMIN',
@@ -21,119 +21,84 @@ async function main() {
     },
   });
 
-  console.log('✅ Created SUPER_ADMIN user:', superAdmin.email, '(password: superadmin123)');
+  console.log('✅ Created SUPER_ADMIN user:', superAdmin.email, '(password: super@superadmin)');
 
-  // Create a test tenant
+  // Create Elite Partners tenant
   const tenant = await prisma.tenant.upsert({
-    where: { slug: 'demo-workspace' },
+    where: { slug: 'elite-partners' },
     update: {},
     create: {
-      name: 'Demo Workspace',
-      slug: 'demo-workspace',
-      plan: 'pro',
-      maxUsers: 10,
-      active: true,
-    },
-  });
-
-  console.log('✅ Created tenant:', tenant.name);
-
-  // Create a second tenant for testing multi-tenant
-  const tenant2 = await prisma.tenant.upsert({
-    where: { slug: 'acme-corp' },
-    update: {},
-    create: {
-      name: 'ACME Corporation',
-      slug: 'acme-corp',
+      name: 'Elite Partners',
+      slug: 'elite-partners',
       plan: 'enterprise',
       maxUsers: 50,
       active: true,
     },
   });
 
-  console.log('✅ Created tenant:', tenant2.name);
+  console.log('✅ Created tenant:', tenant.name);
 
-  // Create admin user for demo workspace
-  const adminPassword = await hash('admin123', 10);
-  const admin = await prisma.user.upsert({
-    where: { email: 'admin@demo.com' },
+  // Create Elite Admin user
+  const eliteAdminPassword = await hash('adelite@1', 10);
+  const eliteAdmin = await prisma.user.upsert({
+    where: { email: 'admin@elite.com' },
     update: {},
     create: {
-      email: 'admin@demo.com',
-      name: 'Admin User',
-      password: adminPassword,
+      email: 'admin@elite.com',
+      name: 'Elite Admin',
+      password: eliteAdminPassword,
       role: 'ADMIN',
       status: 'Active',
       tenantId: tenant.id,
     },
   });
 
-  console.log('✅ Created admin user:', admin.email, '(password: admin123)');
+  console.log('✅ Created ADMIN user:', eliteAdmin.email, '(password: adelite@1)');
 
-  // Create manager user
-  const managerPassword = await hash('manager123', 10);
-  const manager = await prisma.user.upsert({
-    where: { email: 'manager@demo.com' },
+  // Create Gaser Manager
+  const gaserPassword = await hash('Gaser@elite1', 10);
+  const gaser = await prisma.user.upsert({
+    where: { email: 'gasergamal93@gmail.com' },
     update: {},
     create: {
-      email: 'manager@demo.com',
-      name: 'Manager User',
-      password: managerPassword,
+      email: 'gasergamal93@gmail.com',
+      name: 'Gaser',
+      password: gaserPassword,
       role: 'MANAGER',
       status: 'Active',
       tenantId: tenant.id,
     },
   });
 
-  console.log('✅ Created manager user:', manager.email, '(password: manager123)');
+  console.log('✅ Created MANAGER user:', gaser.email, '(password: Gaser@elite1)');
 
-  // Create viewer user
-  const viewerPassword = await hash('viewer123', 10);
-  const viewer = await prisma.user.upsert({
-    where: { email: 'viewer@demo.com' },
+  // Create Shahd Manager
+  const shahdPassword = await hash('shahdhany@elite1', 10);
+  const shahd = await prisma.user.upsert({
+    where: { email: 'Shahdhanyyy456@gmail.com' },
     update: {},
     create: {
-      email: 'viewer@demo.com',
-      name: 'Viewer User',
-      password: viewerPassword,
-      role: 'VIEWER',
+      email: 'Shahdhanyyy456@gmail.com',
+      name: 'Shahd',
+      password: shahdPassword,
+      role: 'MANAGER',
       status: 'Active',
       tenantId: tenant.id,
     },
   });
 
-  console.log('✅ Created viewer user:', viewer.email, '(password: viewer123)');
-
-  // Create admin for ACME corp
-  const acmeAdminPassword = await hash('acme123', 10);
-  const acmeAdmin = await prisma.user.upsert({
-    where: { email: 'admin@acme.com' },
-    update: {},
-    create: {
-      email: 'admin@acme.com',
-      name: 'ACME Admin',
-      password: acmeAdminPassword,
-      role: 'ADMIN',
-      status: 'Active',
-      tenantId: tenant2.id,
-    },
-  });
-
-  console.log('✅ Created ACME admin user:', acmeAdmin.email, '(password: acme123)');
+  console.log('✅ Created MANAGER user:', shahd.email, '(password: shahdhany@elite1)');
 
   console.log('\n🎉 Seeding completed!');
-  console.log('\n📋 Test Accounts:');
+  console.log('\n📋 Elite Partners CRM - Test Accounts:');
   console.log('┌─────────────────────────────────────────────────────────────────────────┐');
-  console.log('│ SUPER ADMIN (can see ALL tenants and users)                            │');
-  console.log('│ - superadmin@klickbee.com / superadmin123                              │');
+  console.log('│ SUPER ADMIN (Full system access)                                       │');
+  console.log('│ - superadmin@admin.com / super@superadmin                              │');
   console.log('├─────────────────────────────────────────────────────────────────────────┤');
-  console.log('│ Demo Workspace                                                          │');
-  console.log('│ - admin@demo.com / admin123 (Admin)                                     │');
-  console.log('│ - manager@demo.com / manager123 (Manager)                               │');
-  console.log('│ - viewer@demo.com / viewer123 (Viewer)                                  │');
-  console.log('├─────────────────────────────────────────────────────────────────────────┤');
-  console.log('│ ACME Corporation                                                        │');
-  console.log('│ - admin@acme.com / acme123 (Admin)                                      │');
+  console.log('│ Elite Partners                                                          │');
+  console.log('│ - admin@elite.com / adelite@1 (Admin)                                   │');
+  console.log('│ - gasergamal93@gmail.com / Gaser@elite1 (Manager)                       │');
+  console.log('│ - Shahdhanyyy456@gmail.com / shahdhany@elite1 (Manager)                 │');
   console.log('└─────────────────────────────────────────────────────────────────────────┘');
 }
 

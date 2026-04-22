@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getConnection } from '@/lib/mysql/db';
+import { db } from '@/lib/db';
 import { requireAuth } from '@/lib/mysql/session';
 
 export async function GET(req: Request) {
@@ -12,55 +12,63 @@ export async function GET(req: Request) {
   const search = searchParams.get('search') || '';
   const status = searchParams.get('status') || '';
 
-  const conn = await getConnection();
-
   try {
-    // Build query with filters
-    let sql = `
-      SELECT 
-        full_name, email, whatsapp, city, field, expertise_level,
-        english_level, other_skills, status, created_at
-      FROM hiring_applications
-      WHERE 1=1
-    `;
-    const params: string[] = [];
+    // Build where clause
+    const where: Record<string, unknown> = {};
 
-    if (search) {
-      sql += ` AND (full_name LIKE ? OR email LIKE ? OR field LIKE ?)`;
-      const searchTerm = `%${search}%`;
-      params.push(searchTerm, searchTerm, searchTerm);
+    // Filter by tenant if not super admin
+    if (user.role !== 'SUPER_ADMIN' && user.tenantId) {
+      where.tenantId = user.tenantId;
     }
 
     if (status && status !== 'All') {
-      sql += ` AND status = ?`;
-      params.push(status);
+      where.status = status;
     }
 
-    sql += ` ORDER BY created_at DESC`;
+    if (search) {
+      where.OR = [
+        { fullName: { contains: search } },
+        { email: { contains: search } },
+        { field: { contains: search } },
+      ];
+    }
 
-    const [rows] = await conn.execute(sql, params);
+    const applications = await db.hiringApplication.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        fullName: true,
+        email: true,
+        phone: true,
+        city: true,
+        field: true,
+        expertiseLevel: true,
+        englishLevel: true,
+        skills: true,
+        status: true,
+        createdAt: true,
+      },
+    });
 
     // Build CSV
     const csvRows = [
-      ['Full Name', 'Email', 'WhatsApp', 'City', 'Field', 'Expertise', 'English', 'Skills', 'Status', 'Applied Date'].join(','),
+      ['Full Name', 'Email', 'Phone', 'City', 'Field', 'Expertise', 'English', 'Skills', 'Status', 'Applied Date'].join(','),
     ];
 
-    if (Array.isArray(rows)) {
-      for (const row of rows as Record<string, unknown>[]) {
-        const values = [
-          escapeCsv(String(row.full_name || '')),
-          escapeCsv(String(row.email || '')),
-          escapeCsv(String(row.whatsapp || '')),
-          escapeCsv(String(row.city || '')),
-          escapeCsv(String(row.field || '')),
-          escapeCsv(String(row.expertise_level || '')),
-          escapeCsv(String(row.english_level || '')),
-          escapeCsv(String(row.other_skills || '')),
-          escapeCsv(String(row.status || '')),
-          escapeCsv(String(row.created_at || '')),
-        ];
-        csvRows.push(values.join(','));
-      }
+    for (const app of applications) {
+      const values = [
+        escapeCsv(app.fullName || ''),
+        escapeCsv(app.email || ''),
+        escapeCsv(app.phone || ''),
+        escapeCsv(app.city || ''),
+        escapeCsv(app.field || ''),
+        escapeCsv(app.expertiseLevel || ''),
+        escapeCsv(app.englishLevel || ''),
+        escapeCsv(app.skills || ''),
+        escapeCsv(app.status || ''),
+        escapeCsv(app.createdAt?.toISOString() || ''),
+      ];
+      csvRows.push(values.join(','));
     }
 
     const csv = csvRows.join('\n');
@@ -76,8 +84,6 @@ export async function GET(req: Request) {
   } catch (err) {
     console.error('Export error:', err);
     return NextResponse.json({ error: 'Export failed' }, { status: 500 });
-  } finally {
-    await conn.end();
   }
 }
 

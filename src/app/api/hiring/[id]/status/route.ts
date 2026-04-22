@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getConnection } from '@/lib/mysql/db';
+import { db } from '@/lib/db';
 import { requireAuth } from '@/lib/mysql/session';
 
 export async function PATCH(
@@ -14,23 +14,25 @@ export async function PATCH(
   const { id } = await params;
   const { status } = await req.json();
 
-  const allowed = ['New', 'Reviewing', 'Shortlisted', 'Rejected'];
+  const allowed = ['New', 'Reviewing', 'Interview', 'Offered', 'Hired', 'Rejected', 'Archived'];
   if (!allowed.includes(status)) {
     return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
   }
 
-  const conn = await getConnection();
-
   try {
-    await conn.execute(
-      'UPDATE hiring_applications SET status = ? WHERE id = ?',
-      [status, id]
-    );
-    return NextResponse.json({ success: true });
+    const application = await db.hiringApplication.update({
+      where: { id },
+      data: {
+        status,
+        reviewedBy: user.id,
+        reviewedAt: new Date(),
+        updatedAt: new Date(),
+      },
+    });
+
+    return NextResponse.json({ success: true, application });
   } catch (err) {
     console.error('Status update error:', err);
     return NextResponse.json({ error: 'DB error' }, { status: 500 });
-  } finally {
-    await conn.end();
   }
 }

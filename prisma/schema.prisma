@@ -46,6 +46,8 @@ model Tenant {
   activityLogs ActivityLog[]
   emailSettings EmailSettings[]
   invitations Invitation[]
+  hiringApplications HiringApplication[]
+  contactSubmissions ContactSubmission[]
 }
 
 // Invitation model for tenant invitations
@@ -396,14 +398,88 @@ model EmailSettings {
   password  String
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   // Tenant isolation
   tenantId  String
   tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([tenantId])
   @@index([userId])
+}
+
+// Hiring Application Status
+enum ApplicationStatus {
+  New
+  Reviewing
+  Interview
+  Offered
+  Hired
+  Rejected
+  Archived
+}
+
+// Hiring Application (from careers form)
+model HiringApplication {
+  id              String           @id @default(uuid())
+  fullName        String
+  email           String
+  phone           String?
+  age             Int?
+  city            String?
+  linkedin        String?
+  education       String?
+  currentStatus   String?
+  field           String?
+  expertiseLevel  String?
+  experience      String?
+  englishLevel    String?
+  skills          String           @default("") // JSON array as string
+  notes           String?
+
+  // File attachments
+  voiceNote       Bytes?           // Audio file as base64 (stored in DB)
+  voiceNoteName   String?
+  voiceNoteType   String?
+  videoUrl        String?          // Video stored on Hostinger, URL saved here
+
+  // Status tracking
+  status          ApplicationStatus @default(New)
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  internalNotes   String?
+
+  // Tenant isolation
+  tenantId        String
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([tenantId])
+  @@index([email])
+  @@index([status])
+}
+
+// Contact Form Submission
+model ContactSubmission {
+  id          String   @id @default(uuid())
+  name        String
+  email       String
+  phone       String?
+  company     String?
+  service     String?
+  message     String
+  source      String   @default("website") // website, landing, etc.
+
+  // Tenant isolation
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([email])
 }
