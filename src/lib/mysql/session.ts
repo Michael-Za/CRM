@@ -2,10 +2,11 @@ import { getIronSession, SessionOptions } from 'iron-session';
 import { cookies } from 'next/headers';
 
 export interface SessionUser {
-  id: number;
+  id: string;
   name: string;
   email: string;
-  role: 'ADMIN' | 'MANAGER';
+  role: 'SUPER_ADMIN' | 'ADMIN' | 'MANAGER' | 'VIEWER';
+  tenantId?: string;
 }
 
 export interface SessionData {
@@ -38,7 +39,15 @@ export async function requireAuth() {
 
 export async function requireAdmin() {
   const user = await requireAuth();
-  if (!user || user.role !== 'ADMIN') {
+  if (!user || (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN')) {
+    return null;
+  }
+  return user;
+}
+
+export async function requireSuperAdmin() {
+  const user = await requireAuth();
+  if (!user || user.role !== 'SUPER_ADMIN') {
     return null;
   }
   return user;
